@@ -37,7 +37,16 @@ def compact_memory(input_text):
         s1 = sentence1.rstrip('.').strip()
         if s1:
             lower = s1.lower()
-            if '=>' in lower:
+            # Check if line already has a TYPE: prefix pattern (user-applied),
+            # case-insensitive match
+            type_prefix_match = re.match(r'^(note|task|rule|obs):', lower)
+            if type_prefix_match:
+                # Strip the user's type prefix (case-insensitive) and re-classify
+                content = re.sub(r'^(note|task|rule|obs):', '', s1, count=1, flags=re.IGNORECASE).strip()
+                # Re-apply classification on the stripped content using its own lower
+                classified = _classify_note_task(content, content.lower())
+                results.append(classified)
+            elif '=>' in lower:
                 parts = lower.split('=>', 1)
                 subject = parts[0].strip()
                 obj = parts[1].strip()
@@ -51,7 +60,7 @@ def compact_memory(input_text):
             elif any(kw in lower for kw in ['finish', 'implement', 'create', 'build',
                                                'write', 'code', 'develop', 'need to']):
                 results.append(f'task:{s1}')
-            elif any(kw in lower for kw in ['crucial', 'requirement', 'note', 'remember']):
+            elif _is_note_content(lower):
                 results.append(f'note:{s1}')
             else:
                 if 'need' in lower or 'want' in lower:
@@ -65,7 +74,15 @@ def compact_memory(input_text):
             s2_clean = sentence2.rstrip('.').strip()
             lower = s2_clean.lower()
 
-            if '=>' in lower:
+            # Check if line already has a TYPE: prefix pattern, case-insensitive
+            type_prefix_match = re.match(r'^(note|task|rule|obs):', lower)
+            if type_prefix_match:
+                # Strip the user's type prefix (case-insensitive) and re-classify
+                content = re.sub(r'^(note|task|rule|obs):', '', sentence2, count=1, flags=re.IGNORECASE).strip()
+                # Re-apply classification on the stripped content using its own lower
+                classified = _classify_note_task(content, content.lower())
+                results.append(classified if has_trailing_period else s2_clean)
+            elif '=>' in lower:
                 parts = lower.split('=>', 1)
                 subject = parts[0].strip()
                 obj = parts[1].strip()
@@ -79,7 +96,7 @@ def compact_memory(input_text):
             elif any(kw in lower for kw in ['finish', 'implement', 'create', 'build',
                                                'write', 'code', 'develop', 'need to']):
                 results.append(f'task:{sentence2}' if has_trailing_period else f'task:{s2_clean}')
-            elif any(kw in lower for kw in ['crucial', 'requirement', 'note', 'remember']):
+            elif _is_note_content(lower):
                 results.append(f'note:{sentence2}' if has_trailing_period else f'note:{s2_clean}')
             else:
                 if 'need' in lower or 'want' in lower:
@@ -88,3 +105,36 @@ def compact_memory(input_text):
                     results.append(f'note:{sentence2}' if has_trailing_period else f'note:{s2_clean}')
 
     return '\n'.join(results)
+
+
+def _classify_note_task(content, content_lower):
+    """Classify content as note or task after stripping a user's type prefix."""
+    if any(kw in content_lower for kw in ['finish', 'implement', 'create', 'build',
+                                             'write', 'code', 'develop', 'need to']):
+        return f'task:{content}'
+    if _is_note_content(content_lower):
+        return f'note:{content}'
+    # Default: note if contains 'note' or 'remember' keyword, else task
+    if re.search(r'\bnote\b', content_lower) or re.search(r'\bremember\b', content_lower):
+        return f'note:{content}'
+    if 'need' in content_lower or 'want' in content_lower:
+        return f'task:{content}'
+    return f'note:{content}'
+
+
+def _is_note_content(lower):
+    """Check if the lowercased text represents note-worthy content.
+
+    Returns True if should be classified as 'note' type, False otherwise.
+    Avoids matching 'note' when it appears as a type prefix already handled above.
+    """
+    # Check for 'note' or 'remember' as keywords indicating note content
+    if re.search(r'\bnote\b', lower):
+        return True
+    if re.search(r'\bremember\b', lower):
+        return True
+    # Check for note-indicating phrases
+    note_phrases = ['crucial', 'requirement']
+    if any(phrase in lower for phrase in note_phrases):
+        return True
+    return False
