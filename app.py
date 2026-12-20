@@ -1,1 +1,36 @@
-"\"\"\"\nFastAPI application serving the Compact Memory skill.\n\nProvides a simple REST API to invoke skills. Currently only compact-memory skill is implemented.\n\"\"\"\n\nfrom fastapi import FastAPI, Request, HTTPException\nfrom fastapi.responses import JSONResponse\nfrom skills.compact_memory import compact_memory\n\napp = FastAPI(title=\"Sentinel Skills API\", version=\"0.1.0\")\n\n@app.get(\"/health\")\nasync def health():\n    return {\"status\": \"ok\"}\n\n@app.post(\"/skill\")\nasync def invoke_skill(request: Request):\n    \"\"\"Invoke a skill.\n\n    Expected JSON body:\n    {\n        \"skill\": \"compact-memory\",\n        \"input\": \"<prose notes>\"\n    }\n    \"\"\"\n    body = await request.json()\n    skill = body.get(\"skill\")\n    input_text = body.get(\"input\")\n\n    if skill == \"compact-memory\":\n        output = compact_memory(input_text or \"\")\n        return JSONResponse(content={\"skill\": skill, \"output\": output})\n    else:\n        raise HTTPException(status_code=400, detail=\"Unsupported skill\")\n\nif __name__ == \"__main__\":\n    # This allows running with \"python app.py\" for simple testing\n    import uvicorn\n    uvicorn.run(app, host=\"0.0.0.0\", port=8000, log_level=\"info\")\n
+"""
+FastAPI application serving the Compact Memory skill.
+
+Provides a simple REST API to invoke skills. Currently only compact-memory skill is implemented.
+"""
+
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.responses import JSONResponse
+import sys
+import os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "skills", "compact-memory"))
+from compact_memory import compact_memory
+
+app = FastAPI(title="Sentinel Skills API", version="0.1.0")
+
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+@app.post("/skill")
+async def invoke_skill(request: Request):
+    """Invoke a skill.
+
+    Expected JSON body:
+    {
+        "skill": "compact-memory",
+        "input": "<prose notes>"
+    }
+    """
+    body = await request.json()
+    skill = body.get("skill")
+    if skill != "compact-memory":
+        raise HTTPException(status_code=400, detail="Unknown skill")
+    input_text = body.get("input", "")
+    result = compact_memory(input_text)
+    return JSONResponse(content={"output": result})
