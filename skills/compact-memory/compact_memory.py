@@ -108,7 +108,24 @@ def compact_memory(input_text):
 
 
 def _classify_note_task(content, content_lower):
-    """Classify content as note or task after stripping a user's type prefix."""
+    """Classify content as note or task after stripping a user's type prefix.
+
+    If content contains '=>', it is classified as a rule with the format
+    'rule:<subject> => <object>', with type_tag determined by presence of
+    'should'/'must'/'need to' (task) or 'if'/'when' (rule).
+    """
+    if '=>' in content_lower:
+        parts = content_lower.split('=>', 1)
+        subject = parts[0].strip()
+        obj = parts[1].strip()
+        if 'should' in content_lower or 'must' in content_lower or 'need to' in content_lower:
+            type_tag = 'task'
+        elif 'if' in content_lower or 'when' in content_lower:
+            type_tag = 'rule'
+        else:
+            type_tag = 'rule'
+        return f'{type_tag}:{subject} => {obj}'
+
     if any(kw in content_lower for kw in ['finish', 'implement', 'create', 'build',
                                              'write', 'code', 'develop', 'need to']):
         return f'task:{content}'
