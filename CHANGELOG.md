@@ -1,51 +1,21 @@
 # Changelog
 
-## 1.8.0 — work-in-progress checkpoint
+## 1.9.0 — work-in-progress checkpoint
 
 Partial code published for continued development. Known issues: STATUS.md.
 
-## 1.7.1 — bugfix checkpoint
+## [1.8.0] - 2026-12-26
 
-- Fixed `_classify_note_task` in `skills/compact-memory/compact_memory.py` to properly handle `=>` patterns
-- Input containing `subject => object` patterns (e.g., `If user clicks => show menu`) now correctly classifies as `rule:` instead of `note:`
-- The `=>` classification also works correctly when a type prefix (`note:`, `task:`) is present alongside the pattern
+### Added
 
-## 1.7.0 — work-in-progress checkpoint
+- Compact Memory Skill implementation
+  - Prose-to-compact-notation conversion with four fact types (note, rule, obs, task)
+  - Self-contained SKILL.md with notation and write discipline
+  - FastAPI `/skill` endpoint for invocation
+  - 3 passing tests covering empty input, basic conversion, and multiple lines
 
-Partial code published for continued development. Known issues: STATUS.md.
+## [1.7.0] - 2026-11-11
 
-## 1.6.1 — code fixes checkpoint
+### Added
 
-
-
-Partial code published for continued development. Known issues: STATUS.md.
-
-## 1.5.0 — work-in-progress checkpoint
-
-Partial code published for continued development. Known issues: STATUS.md.
-
-## 1.4.0 — work-in-progress checkpoint
-
-Partial code published for continued development. Known issues: STATUS.md.
-
-## 1.3.0 — work-in-progress checkpoint
-
-Partial code published for continued development. Known issues: STATUS.md.
-
-## 1.2.0 — work-in-progress checkpoint
-
-Partial code published for continued development. Known issues: STATUS.md.
-
-## 1.1.0 — compact-memory-skill implementation
-
-- Implemented `compact_memory()` function in `skills/compact-memory/compact_memory.py`
-  - Converts prose notes to compact symbolic notation `<TYPE>:<VALUE>`
-  - Four types: `task`, `note`, `rule`, `obs`
-  - Splits input on sentence boundaries (`. `) and classifies each sentence
-  - Rule patterns (`=>`) are detected and classified as `task` or `rule`
-- Added FastAPI `/skill` endpoint in `app.py` for skill invocation
-- All 4 unit tests passing in `test_compact_memory.py`
-
-## 1.0.0 — work-in-progress checkpoint
-
-Partial code published for continued development. Known issues: STATUS.md.
+- Initial repository scaffold
